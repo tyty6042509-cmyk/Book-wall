@@ -107,6 +107,53 @@
   .submit-btn:hover { opacity: 0.85; }
   .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
+  /* 緣書抽籤框 — 刻意做成「無形」的互動連結，不像一般按鈕 */
+  .lottery-box {
+    text-align: center;
+    padding: 40px 24px 36px;
+    margin-bottom: 28px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s ease;
+  }
+  .lottery-box:active { transform: scale(0.97); }
+  .lottery-icon {
+    font-size: 1.4rem;
+    color: var(--gold-dim);
+    opacity: 0.45;
+    margin-bottom: 8px;
+    transition: opacity 0.4s ease, transform 0.5s ease;
+  }
+  .lottery-box:hover .lottery-icon,
+  .lottery-box:focus-visible .lottery-icon,
+  .lottery-box.drawing .lottery-icon {
+    opacity: 1;
+    transform: rotate(180deg) scale(1.2);
+  }
+  .lottery-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    opacity: 0.55;
+    transition: opacity 0.4s ease, color 0.4s ease;
+  }
+  .lottery-box:hover .lottery-text,
+  .lottery-box:focus-visible .lottery-text,
+  .lottery-box.drawing .lottery-text {
+    opacity: 1;
+    color: var(--gold);
+  }
+  .lottery-hint {
+    font-size: 0.64rem;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    opacity: 0.32;
+    margin-top: 6px;
+  }
+  .lottery-box:focus-visible { outline: none; }
+
   .wall-label { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--muted); text-align: center; margin-bottom: 18px; }
   #digit-wall { display: flex; justify-content: center; margin-bottom: 12px; touch-action: pan-y; }
 
@@ -371,41 +418,11 @@
 </header>
 
 <main>
-  <div id="upload-panel">
-    <div class="panel-title">上傳這個月在讀的書</div>
-    <div class="field">
-      <label>你的名字</label>
-      <input type="text" id="reader-name" placeholder="輸入暱稱">
-    </div>
-    <div class="field">
-      <label>書名</label>
-      <input type="text" id="book-title" placeholder="輸入書名">
-    </div>
-    <div class="field">
-      <label>書封圖片</label>
-      <div class="upload-area" id="upload-area">
-        <input type="file" id="file-input" accept="image/*">
-        <img id="preview-img" alt="預覽">
-        <div class="upload-hint" id="upload-hint">點擊或拖曳上傳書封</div>
-      </div>
-    </div>
-    <div class="field">
-      <label>喜愛程度</label>
-      <div class="heart-rating" id="heart-rating">
-        <span class="heart" data-score="1">♥</span>
-        <span class="heart" data-score="2">♥</span>
-        <span class="heart" data-score="3">♥</span>
-        <span class="heart" data-score="4">♥</span>
-        <span class="heart" data-score="5">♥</span>
-      </div>
-      <div class="heart-score-label" id="heart-score-label">點擊選擇喜愛程度</div>
-    </div>
-    <div class="field">
-      <label>心得分享<span class="field-optional">選填</span></label>
-      <textarea id="book-note" maxlength="150" placeholder="一句話介紹，或讀完後最想說的那件事"></textarea>
-      <div class="note-counter" id="note-counter">0 / 150</div>
-    </div>
-    <button class="submit-btn" id="submit-btn" onclick="submitBook()">加入書牆</button>
+  <!-- 緣書抽籤 — 點擊隨機抽出一本書友正在讀的書 -->
+  <div id="lottery-box" class="lottery-box" role="button" tabindex="0" aria-label="抽一本緣書">
+    <div class="lottery-icon">✦</div>
+    <div class="lottery-text">點此抽一本緣書</div>
+    <div class="lottery-hint">看看書友們正在讀什麼</div>
   </div>
 
   <div id="wall-section">
@@ -507,111 +524,35 @@ function totalPages() {
 }
 
 
-  // ── Heart rating ──────────────────────────────
-  let heartScore = 0;
-  const scoreLabels = ['', '稍微翻了翻', '還不錯看', '蠻推薦的', '非常喜歡', '人生必讀！'];
+  // ── 緣書抽籤 ──────────────────────────────────
+  // 每次點擊都從目前書牆的書中隨機抽一本（避免連續抽到同一本），
+  // 並用既有的 openModal 開啟該本書的詳細卡片（含讀者連結）。
+  let lastDrawnIdx = -1;
 
-  document.querySelectorAll('.heart').forEach(h => {
-    h.addEventListener('click', () => {
-      heartScore = parseInt(h.dataset.score);
-      document.querySelectorAll('.heart').forEach(hh => {
-        const active = parseInt(hh.dataset.score) <= heartScore;
-        hh.classList.toggle('active', active);
-        hh.style.color = active ? '#e05a7a' : '';
-        hh.style.opacity = active ? '1' : '0.25';
-      });
-      document.getElementById('heart-score-label').textContent =
-        '♥'.repeat(heartScore) + '　' + scoreLabels[heartScore];
-    });
-    h.addEventListener('mouseover', () => {
-      const s = parseInt(h.dataset.score);
-      document.querySelectorAll('.heart').forEach(hh => {
-        if (parseInt(hh.dataset.score) <= s) {
-          hh.style.color = '#e05a7a';
-          hh.style.opacity = '0.85';
-        }
-      });
-    });
-    h.addEventListener('mouseout', () => {
-      document.querySelectorAll('.heart').forEach(hh => {
-        const active = parseInt(hh.dataset.score) <= heartScore;
-        hh.style.color = active ? '#e05a7a' : '';
-        hh.style.opacity = active ? '1' : '0.25';
-      });
-    });
-  });
-  // ─────────────────────────────────────────────
-
-  // ── 心得字數計數 ──────────────────────────────
-  const noteInput = document.getElementById('book-note');
-  const noteCounter = document.getElementById('note-counter');
-  noteInput.addEventListener('input', () => {
-    const n = noteInput.value.length;
-    noteCounter.textContent = `${n} / 150`;
-    noteCounter.classList.toggle('near', n >= 130);
-  });
-  // ─────────────────────────────────────────────
-
-document.getElementById('file-input').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const maxW = 900;
-      const scale = Math.min(1, maxW / img.width);
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      selectedBase64 = canvas.toDataURL('image/jpeg', 0.7);
-      const prev = document.getElementById('preview-img');
-      prev.src = selectedBase64;
-      prev.style.display = 'block';
-      document.getElementById('upload-hint').style.display = 'none';
-      document.getElementById('upload-area').classList.add('has-image');
-    };
-    img.src = ev.target.result;
+  window.drawRandomBook = function() {
+    const box = document.getElementById('lottery-box');
+    if (!books.length) {
+      showToast('還沒有書友上傳書封，先當第一個抽籤的人吧 ✦');
+      return;
+    }
+    let idx;
+    if (books.length === 1) {
+      idx = 0;
+    } else {
+      do { idx = Math.floor(Math.random() * books.length); } while (idx === lastDrawnIdx);
+    }
+    lastDrawnIdx = idx;
+    box.classList.add('drawing');
+    setTimeout(() => box.classList.remove('drawing'), 500);
+    openModal(books[idx]);
   };
-  reader.readAsDataURL(file);
-});
 
-window.submitBook = async function() {
-  const name = document.getElementById('reader-name').value.trim();
-  const title = document.getElementById('book-title').value.trim();
-  const note = document.getElementById('book-note').value.trim();
-  if (!name || !title || !selectedBase64) { alert('請填寫名字、書名並上傳書封'); return; }
-  const btn = document.getElementById('submit-btn');
-  btn.disabled = true; btn.textContent = '上傳中...';
-  try {
-    const fileName = `bookwall/november/${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
-    const imgRef = storageRef(storage, fileName);
-    await uploadString(imgRef, selectedBase64, 'data_url');
-    const coverURL = await getDownloadURL(imgRef);
-    await push(ref(db, 'bookwall/november'), { reader: name, title, cover: coverURL, hearts: heartScore || 0, note, createdAt: new Date().toISOString() });
-    localStorage.removeItem('bookwall_november_cache');
-    heartScore = 0;
-    document.querySelectorAll('.heart').forEach(hh => {
-      hh.classList.remove('active');
-      hh.style.color = '';
-      hh.style.opacity = '';
-    });
-    document.getElementById('heart-score-label').textContent = '點擊選擇喜愛程度';
-    document.getElementById('reader-name').value = '';
-    document.getElementById('book-title').value = '';
-    document.getElementById('book-note').value = '';
-    document.getElementById('note-counter').textContent = '0 / 150';
-    document.getElementById('note-counter').classList.remove('near');
-    document.getElementById('file-input').value = '';
-    document.getElementById('preview-img').style.display = 'none';
-    document.getElementById('upload-hint').style.display = 'block';
-    document.getElementById('upload-area').classList.remove('has-image');
-    selectedBase64 = null;
-    showToast('已加入書牆 ✦');
-  } catch(e) { console.error(e); alert('上傳失敗，請稍後再試'); }
-  btn.disabled = false; btn.textContent = '加入書牆';
-};
+  const lotteryBox = document.getElementById('lottery-box');
+  lotteryBox.addEventListener('click', drawRandomBook);
+  lotteryBox.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drawRandomBook(); }
+  });
+  // ─────────────────────────────────────────────
 
 async function loadBooks() {
   const CACHE_KEY = 'bookwall_november_cache';
